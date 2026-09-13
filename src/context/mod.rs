@@ -1,14 +1,14 @@
 use std::path::Path;
 
 use solang_parser::helpers::CodeLocation;
-use solang_parser::pt::{self, Loc};
+use solang_parser::pt::{self, Loc as PtLoc};
 
-use crate::ast::ParsedSource;
+use crate::ast::{Loc, ParsedSource};
 
 #[derive(Debug, Clone)]
 pub struct ContractInfo {
     pub name: String,
-    pub loc: Loc,
+    pub loc: PtLoc,
     pub kind: ContractKind,
     pub events: Vec<String>,
     pub functions: Vec<usize>,
@@ -31,7 +31,7 @@ pub enum ContractKind {
 #[derive(Debug, Clone)]
 pub struct FunctionInfo {
     pub name: String,
-    pub loc: Loc,
+    pub loc: PtLoc,
     pub mutability: Mutability,
     pub visibility: Visibility,
     pub contract_idx: usize,
@@ -111,7 +111,7 @@ pub struct EmitInfo {
 pub struct StateVarInfo {
     pub name: String,
     pub type_name: String,
-    pub loc: Loc,
+    pub loc: PtLoc,
     pub contract_idx: usize,
     pub visibility: Visibility,
     pub is_constant: bool,
@@ -348,8 +348,8 @@ impl WorkspaceContext {
     fn extract_state_var(
         &mut self,
         var: &pt::VariableDefinition,
-        source: &str,
-        path: &std::path::Path,
+        _source: &str,
+        _path: &std::path::Path,
         contract_idx: usize,
         source_idx: usize,
     ) {
@@ -396,4 +396,107 @@ impl WorkspaceContext {
             source_idx,
         });
     }
+}
+
+// Helper functions
+fn extract_params(params: &[(pt::Loc, Option<pt::Parameter>)]) -> Vec<ParamsInfo> {
+    params
+        .iter()
+        .filter_map(|(_, p)| {
+            p.as_ref().map(|param| ParamsInfo {
+                name: param
+                    .name
+                    .as_ref()
+                    .map(|n| n.name.clone())
+                    .unwrap_or_default(),
+                type_name: format_type(&param.ty),
+            })
+        })
+        .collect()
+}
+
+fn format_type(ty: &pt::Expression) -> String {
+    match ty {
+        pt::Expression::Type(_, ty) => format!("{ty:?}"),
+        _ => format!("{ty:?}"),
+    }
+}
+
+fn find_external_calls(body: &str, _source: &str, path: &std::path::Path) -> Vec<ExternalCallInfo> {
+    let mut calls = Vec::new();
+    let patterns = [
+        (".call{", ExternalCallType::Call),
+        (".call(", ExternalCallType::Call),
+        (".delegatecall(", ExternalCallType::DelegateCall),
+        (".staticcall(", ExternalCallType::StaticCall),
+        (".send(", ExternalCallType::Send),
+        (".transfer(", ExternalCallType::Transfer),
+    ];
+
+    for (pattern, call_type) in &patterns {
+        if body.contains(pattern) {
+            calls.push(ExternalCallInfo {
+                loc: Loc {
+                    file: path.to_path_buf(),
+                    ..Default::default()
+                },
+                call_type: call_type.clone(),
+                target: String::new(),
+            });
+        }
+    }
+    calls
+}
+
+fn find_emits(body: &str, _source: &str, path: &std::path::Path) -> Vec<EmitInfo> {
+    let mut emits = Vec::new();
+    let re = regex::Regex::new(r"emit\s+(\w+)").ok();
+    if let Some(re) = re {
+        for cap in re.captures_iter(body) {
+            if let Some(name) = cap.get(1) {
+                emits.push(EmitInfo {
+                    event_name: name.as_str().to_string(),
+                    loc: Loc {
+                        file: path.to_path_buf(),
+                        ..Default::default()
+                    },
+                });
+            }
+        }
+    }
+    emits
+}
+
+fn find_state_writes(body: &str, _source: &str, path: &std::path::Path) -> Vec<StateWriteInfo> {
+    let mut writes = Vec::new();
+    // Simple heuristic: look for assignment patterns
+    let re = regex::Regex::new(r"(\w+)\s*(?:=|\+=|-=|\*=|/=)").ok();
+    if let Some(re) = re {
+        for cap in re.captures_iter(body) {
+            if let Some(var_name) = cap.get(1) {
+                let name = var_name.as_str().to_string();
+                // Filter out local variable assignments (simple heuristic)
+                if ![
+                    "uint", "int", "bool", "address", "string", "bytes", "mapping",
+                ]
+                .iter()
+                .any(|t| name.starts_with(t))
+                {
+                    writes.push(StateWriteInfo {
+                        variable_name: name,
+                        loc: Loc {
+                            file: path.to_path_buf(),
+                            ..Default::default()
+                        },
+                    });
+                }
+            }
+        }
+    }
+    writes
+}
+
+fn find_state_reads(_body: &str) -> Vec<String> {
+    // This is intentionally conservative; false negatives are fine
+    Vec::new()
 }

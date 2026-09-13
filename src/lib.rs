@@ -13,3 +13,19 @@ pub use crate::detectors::*;
 pub use crate::ingestion::*;
 pub use crate::printers::*;
 pub use crate::reporting::*;
+
+#[derive(Debug, thiserror::Error)]
+pub enum SentinelError {
+    #[error("IO error: {0}")]
+    Io(#[from] std::io::Error),
+    #[error("Compilation error: {0}")]
+    Compilation(String),
+    #[error("Analysis error: {0}")]
+    Analysis(String),
+    #[error("Configuration error: {0}")]
+    Config(String),
+    #[error("Parse error: {0}")]
+    Parse(String),
+    #[error(transparent)]
+    Other(#[from] anyhow::Error),
+}
