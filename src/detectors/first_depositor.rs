@@ -33,13 +33,21 @@ impl Detector for FirstDepositorDetector {
             let contract_hit = contract_of(ctx, func)
                 .map(|c| inherits_any(c, &["ERC4626"]))
                 .unwrap_or(false);
-            let body_hit = contains_any(body, &["ERC4626", "totalAssets", "totalSupply"]);
+            // Vault signal must be ERC4626-specific: a mere `deposit` name/function
+            // is not enough (plain escrows define deposit too).
+            const VAULT_MARKERS: [&str; 4] = [
+                "ERC4626",
+                "totalAssets",
+                "convertToShares",
+                "convertToAssets",
+            ];
+            let body_hit = contains_any(body, &VAULT_MARKERS);
             // Vault membership may be in sibling functions of the same contract.
             let sibling_hit = ctx
                 .functions
                 .iter()
                 .filter(|f| f.contract_idx == func.contract_idx)
-                .any(|f| contains_any(&f.body_source, &["ERC4626", "totalAssets", "deposit"]));
+                .any(|f| contains_any(&f.body_source, &VAULT_MARKERS));
             if !(contract_hit || body_hit || sibling_hit) {
                 continue;
             }

@@ -138,6 +138,40 @@ impl DetectorRegistry {
         self.register(Box::new(
             boolean_constant_comparison::BooleanConstantComparisonDetector,
         ));
+        // Oracle / price feeds
+        self.register(Box::new(oracle_staleness::OracleStalenessDetector));
+        self.register(Box::new(deprecated_chainlink::DeprecatedChainlinkDetector));
+        self.register(Box::new(single_oracle::SingleOracleDetector));
+        // Proxy / upgradeability
+        self.register(Box::new(
+            unprotected_initializer::UnprotectedInitializerDetector,
+        ));
+        self.register(Box::new(
+            missing_disable_initializers::MissingDisableInitializersDetector,
+        ));
+        self.register(Box::new(
+            uups_missing_upgrade_auth::UupsMissingUpgradeAuthDetector,
+        ));
+        self.register(Box::new(
+            delegatecall_in_constructor::DelegatecallInConstructorDetector,
+        ));
+        self.register(Box::new(
+            immutable_in_upgradeable::ImmutableInUpgradeableDetector,
+        ));
+        // Token / DeFi
+        self.register(Box::new(erc20_approve_race::Erc20ApproveRaceDetector));
+        self.register(Box::new(erc777_reentrancy::Erc777ReentrancyDetector));
+        self.register(Box::new(missing_slippage::MissingSlippageDetector));
+        self.register(Box::new(missing_deadline::MissingDeadlineDetector));
+        self.register(Box::new(first_depositor::FirstDepositorDetector));
+        // Signature / crypto
+        self.register(Box::new(ecrecover_no_check::EcrecoverNoCheckDetector));
+        self.register(Box::new(missing_nonce::MissingNonceDetector));
+        // Modern EVM / gas
+        self.register(Box::new(push0_compatibility::Push0CompatibilityDetector));
+        self.register(Box::new(create2_address_reuse::Create2AddressReuseDetector));
+        self.register(Box::new(costly_loop_sload::CostlyLoopSloadDetector));
+        self.register(Box::new(hardcoded_gas::HardcodedGasDetector));
     }
 
     pub fn run_all(&self, ctx: &WorkspaceContext) -> Vec<Finding> {
@@ -211,10 +245,10 @@ mod tests {
 
     #[test]
     fn default_registry_registers_all_detectors() {
-        // Keep in sync with docs/DETECTORS.md row count; +19 once oracle/proxy/DeFi lane merges.
+        // Keep in sync with docs/DETECTORS.md row count (list-detectors is the runtime source of truth).
         let mut r = DetectorRegistry::new();
         r.register_defaults();
-        assert_eq!(r.len(), 31);
+        assert_eq!(r.len(), 50);
         let mut ids: Vec<&str> = r.list().iter().map(|(id, ..)| *id).collect();
         ids.sort();
         ids.dedup();

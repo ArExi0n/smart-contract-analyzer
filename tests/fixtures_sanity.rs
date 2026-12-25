@@ -46,6 +46,13 @@ fn vulnerable_fixtures_trigger_expected_detectors() {
         "PRECISION-01",
         "CAST-01",
         "QUALITY-01",
+        "ORACLE-02",
+        "ORACLE-03",
+        "UNCHECKED-01",
+        "UNCHECKED-02",
+        "ZERO-01",
+        "DEFI-01",
+        "EVM-01",
     ] {
         assert!(
             uniq.contains(&expected),
