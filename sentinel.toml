@@ -1,0 +1,22 @@
+# Sentinel example configuration — copy to your project root as sentinel.toml.
+# All keys are optional; absent file => defaults below.
+
+[project]
+name = "example"
+src_paths = ["src"]
+exclude_paths = ["test", "script"]
+
+[analysis]
+# Minimum severity reported (informational|low|medium|high|critical)
+severity_threshold = "low"
+# Exit 1 when any finding is at or above this severity ("never" disables).
+# Falls back to legacy [ci].fail_on when unset.
+fail_on = "high"
+
+[detectors]
+# Detector IDs to skip. Legacy alias `disable` (singular) is also accepted.
+disabled = []
+
+[baseline]
+# Default baseline file read during scans (CLI --baseline overrides).
+# path = "sentinel-baseline.json"
