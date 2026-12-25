@@ -232,7 +232,6 @@ pub fn render_sarif_with_rules(
                 "name": id,
                 "shortDescription": {"text": title},
                 "fullDescription": {"text": title},
-                "helpUri": serde_json::Value::Bool(false),
                 "defaultConfiguration": {"level": sarif_level(sev)},
                 "properties": {
                     "severity": severity_label(sev),
@@ -280,7 +279,6 @@ pub fn render_sarif_with_rules(
             "tool": {"driver": {
                 "name": name,
                 "version": env!("CARGO_PKG_VERSION"),
-                "informationUri": serde_json::Value::Bool(false),
                 "rules": rules_json
             }},
             "invocations": [{"executionSuccessful": execution_successful}],

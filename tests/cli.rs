@@ -1,6 +1,6 @@
 //! End-to-end CLI tests for the `sentinel` binary.
 //!
-//! Note: the detector registry now ships 31 wired detectors (merged to main),
+//! Note: the detector registry now ships 50 wired detectors (merged to main),
 //! so the vulnerable fixture produces a High `TXORIGIN-01` finding and a
 //! Medium `PRAGMA-01` finding. Tests that only inspect output pass
 //! `--fail-on never` to keep exit 0 deterministic.
@@ -170,7 +170,7 @@ fn scan_terminal_and_markdown_and_sarif() {
                     .as_array()
                     .unwrap()
                     .len(),
-                31
+                50
             );
             // Relative artifact URIs with forward slashes.
             let uri = v["runs"][0]["results"][0]["locations"][0]["physicalLocation"]

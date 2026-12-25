@@ -34,6 +34,15 @@ impl Detector for UnusedReturnDetector {
                 {
                     continue;
                 }
+                // SafeERC20 wrappers revert on failure; discarding their
+                // bool is intentional, not a bug.
+                if ["safeTransfer", "safeTransferFrom", "safeApprove", "forceApprove",
+                    "safeIncreaseAllowance", "safeDecreaseAllowance"]
+                    .iter()
+                    .any(|p| line.contains(p))
+                {
+                    continue;
+                }
                 let dot = line.find('.').unwrap();
                 if line[..dot].contains('=') {
                     continue;

@@ -112,7 +112,7 @@ carried into discovery for import resolution context.
 | Key | Type | Default | Meaning |
 |---|---|---|---|
 | `new_findings_only` | bool | `false` | When `true` (with a baseline configured), `--fail-on` is evaluated only against findings not in the baseline. |
-| `fail_on` | string | _unset_ | Severity at/above which CI fails (exit 1). CLI: `--fail-on` overrides it. |
+| `fail_on` | string | `high` | Severity at/above which CI fails (exit 1). CLI: `--fail-on` overrides it. |
 
 ## Precedence
 

@@ -26,7 +26,7 @@ impl Detector for DefaultVisibilityDetector {
             if func.visibility != Visibility::Default {
                 continue;
             }
-            if func.is_constructor || func.is_receive || func.is_fallback {
+            if func.is_constructor || func.is_receive || func.is_fallback || func.is_modifier {
                 continue;
             }
             if func.name.is_empty() {

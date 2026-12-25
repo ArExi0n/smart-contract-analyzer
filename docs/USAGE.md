@@ -39,7 +39,7 @@ sentinel scan ./contracts --write-baseline
 | `--format <terminal\|json\|sarif\|markdown>` | `terminal` (or `[reporting] format`) | Output format. `sarif` emits SARIF 2.1.0 for code-scanning upload; `json` emits the machine-readable findings array; `markdown` emits a GitHub-flavoured report. An invalid value is a usage error (exit 2). |
 | `--output <FILE>` | stdout (or `[reporting] output` for file formats) | Write the report to `FILE` instead of stdout. A write failure is a runtime error (exit 3). |
 | `--severity <informational\|low\|medium\|high\|critical>` | `low` (or `[detectors] severity_threshold`) | Minimum severity to report. Findings below the threshold are dropped before baselining/output. An invalid value is a usage error (exit 2). |
-| `--fail-on <SEVERITY>` | `[ci] fail_on` if set, else none | Exit `1` if any (post-baseline, post-threshold) finding is at or above this severity. Intended for CI gates. An invalid value is a usage error (exit 2). |
+| `--fail-on <SEVERITY>` | `[analysis] fail_on`, else `[ci] fail_on`, else `high` | Exit `1` if any (post-baseline, post-threshold) finding is at or above this severity. Intended for CI gates. An invalid value is a usage error (exit 2). |
 | `--config <FILE>` | `./sentinel.toml` if present, else `./arex.toml` if present, else defaults | Config file (see [CONFIGURATION.md](CONFIGURATION.md)). A file explicitly named here that is missing or fails to parse is a usage/config error (exit 2). |
 | `--detector <ID,ID,...>` | all detectors | Run only the listed detector IDs. An unknown ID is a usage error (exit 2). |
 | `--exclude-detector <ID,ID,...>` | none | Skip the listed detector IDs (in addition to `[detectors] disable`). An unknown ID is a usage error (exit 2). |

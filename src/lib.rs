@@ -609,7 +609,7 @@ mod tests {
         let cfg = config::SentinelConfig::default();
         let report = analyze(dir.path(), &cfg).unwrap();
         assert_eq!(report.source_files, 1);
-        assert_eq!(report.detectors_run, 31);
+        assert_eq!(report.detectors_run, 50);
         // Default registry (from main) reports tx.origin usage.
         assert!(report
             .findings

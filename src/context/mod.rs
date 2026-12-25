@@ -42,6 +42,7 @@ pub struct FunctionInfo {
     pub body_start: usize,
     pub is_constructor: bool,
     pub is_fallback: bool,
+    pub is_modifier: bool,
     pub is_receive: bool,
     pub external_calls: Vec<ExternalCallInfo>,
     pub state_writes: Vec<StateWriteInfo>,
@@ -248,6 +249,7 @@ impl WorkspaceContext {
             .map(|n| n.name.clone())
             .unwrap_or_default();
 
+        let is_modifier = matches!(func.ty, pt::FunctionTy::Modifier);
         let (is_constructor, is_receive, is_fallback) = match &func.ty {
             pt::FunctionTy::Constructor => (true, false, false),
             pt::FunctionTy::Receive => (false, true, false),
@@ -341,6 +343,7 @@ impl WorkspaceContext {
             is_constructor,
             is_receive,
             is_fallback,
+            is_modifier,
             body_source,
             body_start,
             external_calls,

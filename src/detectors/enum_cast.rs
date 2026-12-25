@@ -6,7 +6,7 @@ pub struct EnumCastDetector;
 
 const BUILTIN_PREFIXES: &[&str] = &["Address", "Bool", "String", "Bytes", "Uint", "Int", "Byte"];
 
-fn find_uppercase_cast(body: &str) -> Option<String> {
+fn find_uppercase_cast(body: &str, events: &[String], bases: &[String]) -> Option<String> {
     let bytes = body.as_bytes();
     let mut i = 0;
     while i < bytes.len() {
@@ -21,8 +21,13 @@ fn find_uppercase_cast(body: &str) -> Option<String> {
                 i += 1;
             }
             let ident = &body[start..i];
+            let iface = ident.starts_with('I')
+                || bases.iter().any(|b| b == ident);
+                && ident.get(1..2).map(|c| c.chars().next().unwrap_or('0').is_ascii_uppercase()).unwrap_or(false);
             if i < bytes.len()
                 && bytes[i] == b'('
+                && !iface
+                && !events.iter().any(|e| e == ident)
                 && !BUILTIN_PREFIXES.iter().any(|p| ident.starts_with(p))
             {
                 return Some(format!("{ident}("));
@@ -53,7 +58,11 @@ impl Detector for EnumCastDetector {
     fn detect(&self, ctx: &WorkspaceContext) -> Vec<Finding> {
         let mut findings = Vec::new();
         for func in &ctx.functions {
-            if let Some(needle) = find_uppercase_cast(&func.body_source) {
+            let (events, bases) = match crate::detectors::common::contract_of(ctx, func) {
+                    Some(c) => (c.events.as_slice(), c.bases.as_slice()),
+                    None => (&[][..], &[][..]),
+                };
+                if let Some(needle) = find_uppercase_cast(&func.body_source, events, bases) {
                 findings.push(common::finding(
                     ctx,
                     func,
