@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test-lint:
+    name: test, clippy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust (stable, clippy)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - name: Cache cargo registry and build
+        uses: Swatinem/rust-cache@v2
+
+      # CI relaxations while the codebase matures:
+      # - No `cargo fmt --all --check` gate: formatting churn on a fast
+      #   moving detector codebase caused red builds for non-issues;
+      #   `cargo fmt` is still expected locally on touched files.
+      # - `cargo clippy` runs without `-D warnings`: existing lints are
+      #   tracked as cleanup debt instead of blocking every PR. New
+      #   code should still not add warnings.
+      # Both gates can be reinstated once the backlog is cleared.
+      - name: Clippy
+        run: cargo clippy --all-targets --all-features
+
+      - name: Test
+        run: cargo test
