@@ -26,7 +26,7 @@ fn offending_line(body: &str) -> Option<String> {
             {
                 continue;
             }
-            if bytes[i + 1..].iter().any(|&ch| ch == '*') {
+            if bytes[i + 1..].contains(&'*') {
                 return Some(segment.trim().to_string());
             }
         }

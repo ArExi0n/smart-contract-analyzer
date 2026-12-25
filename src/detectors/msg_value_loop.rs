@@ -42,37 +42,6 @@ impl Detector for MsgValueLoopDetector {
     }
 }
 
-fn strip_comments(s: &str) -> String {
-    let mut out = String::with_capacity(s.len());
-    let mut chars = s.chars().peekable();
-    while let Some(c) = chars.next() {
-        if c == '/' && chars.peek() == Some(&'/') {
-            chars.next();
-            for n in chars.by_ref() {
-                if n == '\n' {
-                    out.push(n);
-                    break;
-                }
-            }
-        } else if c == '/' && chars.peek() == Some(&'*') {
-            chars.next();
-            let mut prev = '\0';
-            for n in chars.by_ref() {
-                if prev == '*' && n == '/' {
-                    break;
-                }
-                if n == '\n' {
-                    out.push(n);
-                }
-                prev = n;
-            }
-        } else {
-            out.push(c);
-        }
-    }
-    out
-}
-
 fn skip_kind(ctx: &WorkspaceContext, func: &crate::context::FunctionInfo) -> bool {
     matches!(
         contract_of(ctx, func).map(|c| &c.kind),

@@ -79,10 +79,25 @@ pub fn print_external_calls(ctx: &WorkspaceContext) -> String {
     output.push_str("| Contract | Function | Call Types |\n");
     output.push_str("|----------|----------|------------|\n");
     for func in &ctx.functions {
-        if func.external_calls.is_empty() { continue; }
-        let contract_name = ctx.contracts.get(func.contract_idx).map(|c| c.name.as_str()).unwrap_or("?");
-        let types: Vec<String> = func.external_calls.iter().map(|c| format!("{:?}", c.call_type)).collect();
-        output.push_str(&format!("| {} | {} | {} |\n", contract_name, func.name, types.join(", ")));
+        if func.external_calls.is_empty() {
+            continue;
+        }
+        let contract_name = ctx
+            .contracts
+            .get(func.contract_idx)
+            .map(|c| c.name.as_str())
+            .unwrap_or("?");
+        let types: Vec<String> = func
+            .external_calls
+            .iter()
+            .map(|c| format!("{:?}", c.call_type))
+            .collect();
+        output.push_str(&format!(
+            "| {} | {} | {} |\n",
+            contract_name,
+            func.name,
+            types.join(", ")
+        ));
     }
     output
 }
@@ -92,13 +107,45 @@ pub fn print_permissions(ctx: &WorkspaceContext) -> String {
     output.push_str("| Contract | Function | Visibility | Access Modifiers |\n");
     output.push_str("|----------|----------|-----------|-----------------|\n");
     for func in &ctx.functions {
-        let contract_name = ctx.contracts.get(func.contract_idx).map(|c| c.name.as_str()).unwrap_or("?");
-        let access_mods: Vec<&String> = func.modifiers.iter().filter(|m| m.contains("only") || m.contains("Only") || m.contains("auth") || m.contains("require")).collect();
+        let contract_name = ctx
+            .contracts
+            .get(func.contract_idx)
+            .map(|c| c.name.as_str())
+            .unwrap_or("?");
+        let access_mods: Vec<&String> = func
+            .modifiers
+            .iter()
+            .filter(|m| {
+                m.contains("only")
+                    || m.contains("Only")
+                    || m.contains("auth")
+                    || m.contains("require")
+            })
+            .collect();
         let access_str = if access_mods.is_empty() {
-            if matches!(func.visibility, crate::context::Visibility::External | crate::context::Visibility::Public) { "Unrestricted".to_string() } else { format!("{:?}", func.visibility) }
-        } else { access_mods.iter().map(|m| m.as_str()).collect::<Vec<_>>().join(", ") };
-        if matches!(func.visibility, crate::context::Visibility::External | crate::context::Visibility::Public) {
-            output.push_str(&format!("| {} | {} | {:?} | {} |\n", contract_name, func.name, func.visibility, access_str));
+            if matches!(
+                func.visibility,
+                crate::context::Visibility::External | crate::context::Visibility::Public
+            ) {
+                "Unrestricted".to_string()
+            } else {
+                format!("{:?}", func.visibility)
+            }
+        } else {
+            access_mods
+                .iter()
+                .map(|m| m.as_str())
+                .collect::<Vec<_>>()
+                .join(", ")
+        };
+        if matches!(
+            func.visibility,
+            crate::context::Visibility::External | crate::context::Visibility::Public
+        ) {
+            output.push_str(&format!(
+                "| {} | {} | {:?} | {} |\n",
+                contract_name, func.name, func.visibility, access_str
+            ));
         }
     }
     output

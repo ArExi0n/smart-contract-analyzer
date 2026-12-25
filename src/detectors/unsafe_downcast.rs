@@ -29,27 +29,8 @@ fn has_bound_check_before(body: &str, cast_pos: usize) -> bool {
 }
 
 fn first_unguarded_cast(body: &str) -> Option<&'static str> {
-    let mut best: Option<(usize, &'static str)> = None;
-    for cast in CASTS {
-        if let Some(pos) = body.find(cast) {
-            // For types also reachable via address(uint160(, prefer the
-            // address( form when it starts earlier/equal.
-            if has_bound_check_before(body, pos) {
-                continue;
-            }
-            if best.is_none_or(|(p, _)| pos < p) {
-                best = Some((pos, cast));
-            }
-        }
-    }
-    // If the earliest cast is guarded but a later one is not, find() above
-    // only surfaced the first occurrence per cast type. Handle the general
-    // case by scanning all occurrences.
-    if best.is_none() {
-        return None;
-    }
-    // Re-scan all occurrences to be safe against a guarded first cast
-    // hiding an unguarded later cast of the same type.
+    // Scan all occurrences: a guarded first cast must not hide an
+    // unguarded later cast of the same type.
     let mut result: Option<(usize, &'static str)> = None;
     for cast in CASTS {
         let mut start = 0;

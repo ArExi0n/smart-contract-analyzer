@@ -13,10 +13,10 @@ fn is_floating(ctx: &WorkspaceContext, source_idx: usize, version_req: &str) -> 
     if let Some(src) = ctx.sources.get(source_idx) {
         for line in src.source.lines() {
             let trimmed = line.trim();
-            if trimmed.starts_with("pragma solidity") {
-                if trimmed.contains('^') || trimmed.contains(">=") {
-                    return true;
-                }
+            if trimmed.starts_with("pragma solidity")
+                && (trimmed.contains('^') || trimmed.contains(">="))
+            {
+                return true;
             }
         }
     }
@@ -88,11 +88,7 @@ mod tests {
 
     fn ctx(src: &str) -> WorkspaceContext {
         let parsed = parse_solidity(src, Path::new("Test.sol")).expect("parse");
-        let mut ctx = WorkspaceContext::from_parsed_sources(&[parsed.clone()]);
-        // from_parsed_sources does not retain ParsedSources in ctx.sources;
-        // this detector reads pragmas from there, so attach it manually.
-        ctx.sources.push(parsed);
-        ctx
+        WorkspaceContext::from_parsed_sources(&[parsed])
     }
 
     #[test]
