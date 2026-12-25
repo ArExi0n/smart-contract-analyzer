@@ -60,10 +60,10 @@ rather than suppressing them outright.
 
 | ID | File | Name | Severity | What it flags | Suppression |
 |---|---|---|---|---|---|
-| RETURN-01 | `src/detectors/unused_return.rs` | Unused return value | Medium | Call result assigned/returned nowhere and not checked (non-`void` high-level call used as a statement). | `// sentinel-disable-next-line RETURN-01` |
-| ENCODE-01 | `src/detectors/abi_encode_packed.rs` | `abi.encodePacked` with dynamic types | Medium | `abi.encodePacked(...)` with multiple/dynamic arguments (hash-collision risk). | `// sentinel-disable-next-line ENCODE-01` |
-| STRUCT-01 | `src/detectors/struct_mapping_delete.rs` | Deleting struct mapping entry with mappings inside | Medium | `delete` on a mapping entry whose struct contains a nested mapping/array (delete does not clear them). | `// sentinel-disable-next-line STRUCT-01` |
-| PAYABLE-01 | `src/detectors/empty_payable.rs` | Empty `payable` function | Medium | `payable` function/constructor with an empty body and no ether handling. | `// sentinel-disable-next-line PAYABLE-01` |
+| RETURN-01 | `src/detectors/unused_return.rs` | Unused return value | Low | Call result assigned/returned nowhere and not checked (non-`void` high-level call used as a statement). | `// sentinel-disable-next-line RETURN-01` |
+| ENCODE-01 | `src/detectors/abi_encode_packed.rs` | `abi.encodePacked` with dynamic types | Low | `abi.encodePacked(...)` with multiple/dynamic arguments (hash-collision risk). | `// sentinel-disable-next-line ENCODE-01` |
+| STRUCT-01 | `src/detectors/struct_mapping_delete.rs` | Deleting struct mapping entry with mappings inside | Low | `delete` on a mapping entry whose struct contains a nested mapping/array (delete does not clear them). | `// sentinel-disable-next-line STRUCT-01` |
+| PAYABLE-01 | `src/detectors/empty_payable.rs` | Empty `payable` function | Low | `payable` function/constructor with an empty body and no ether handling. | `// sentinel-disable-next-line PAYABLE-01` |
 | UNICODE-01 | `src/detectors/unicode_direction.rs` | Unicode direction override | Medium | Unicode bidi control characters in source/comments that can visually reorder code. | `// sentinel-disable-next-line UNICODE-01` |
 | UNARY-01 | `src/detectors/unary_plus.rs` | Unary plus | Low | Unary `+` operator, which has no effect and usually signals a typo. | `// sentinel-disable-next-line UNARY-01` |
 | ASM-01 | `src/detectors/assembly_return.rs` | Assembly `return` without length check | Low | Inline assembly `return(...)` whose length is not derived from the returned data. | `// sentinel-disable-next-line ASM-01` |
