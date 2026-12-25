@@ -1,18 +1,15 @@
 # Detector catalog
 
 The **registry is the source of truth** for which detectors are
-implemented. This table is the full catalog of **50 planned detector
-IDs**; in the current build, `sentinel list-detectors` reports the 31
-implemented and registered detectors (Tiers 1–3), and the source files
-for the remaining 19 IDs exist as placeholders awaiting implementation.
-If this table and `list-detectors` disagree about an implemented
-detector, trust `list-detectors` and fix this file.
+implemented. This table is the full catalog of **50 detector IDs**; as
+of the latest `main`, all 50 are registered and `sentinel
+list-detectors` reports them. If this table and `list-detectors`
+disagree about a detector (ID, file, or severity), trust
+`list-detectors` and fix this file.
 
 Severity is the detector's default severity (`informational` < `low` <
-`medium` < `high` < `critical`) — registered for implemented detectors,
-documented target for placeholder rows. Confidence is not listed per
-row; see `list-detectors` for the registered confidence of each
-implemented detector.
+`medium` < `high` < `critical`). Confidence is not listed per row; see
+`list-detectors` for the registered confidence of each detector.
 
 Every detector can be suppressed inline with
 `// sentinel-disable-next-line <ID>` or `// sentinel-disable-line <ID>`
@@ -149,6 +146,6 @@ counted once in the total below.
 | Gas (GAS-01, GAS-02; QUALITY-01 already counted in Tier 3) | 2 |
 | **Total** | **50** |
 
-10 + 10 + 11 + 3 + 5 + 2 + 3 + 2 + 2 + 2 = 50 catalog IDs. Of these,
-31 (Tiers 1–3) are registered in the current build; `sentinel
-list-detectors` remains the source of truth if the registry changes.
+10 + 10 + 11 + 3 + 5 + 2 + 3 + 2 + 2 + 2 = 50 catalog IDs, all
+registered in the current build; `sentinel list-detectors` remains the
+source of truth if the registry changes.

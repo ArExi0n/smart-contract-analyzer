@@ -58,9 +58,9 @@ sentinel list-detectors --format json   # machine-readable registry dump
 
 Prints one row per **registered** detector. Do not hard-code a detector
 count in scripts; parse this output. (The catalog in
-[DETECTORS.md](DETECTORS.md) documents 50 planned detector IDs, of
-which 31 are registered in the current build; this command remains the
-source of truth.)
+[DETECTORS.md](DETECTORS.md) documents 50 detector IDs — all registered
+in the current build — and defers to this command as the source of
+truth.)
 
 ### `print`
 

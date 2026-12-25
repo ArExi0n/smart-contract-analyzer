@@ -14,10 +14,10 @@ Foundry's fuzzer or [Echidna](https://github.com/crytic/echidna)),
 bytecode analysis, type resolution, or CFG/IR-based dataflow. No
 precision/recall figures are claimed; expect heuristic false
 positives and negatives. The registered detector count is whatever
-`sentinel list-detectors` prints for your build (the current build
-registers the 31 implemented Tier 1–3 detectors; the catalog in
-[docs/DETECTORS.md](docs/DETECTORS.md) documents 50 planned IDs) —
-that command, not this README, is the source of truth. Full caveats:
+`sentinel list-detectors` prints for your build (the catalog in
+[docs/DETECTORS.md](docs/DETECTORS.md) documents 50 IDs, all registered
+in the current build) — that command, not this README, is the source of
+truth. Full caveats:
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
 
 Inspiration: this project was inspired by
@@ -163,10 +163,10 @@ CLI flags override config values.
 
 ## Detectors
 
-Summary by tier — 50 catalog IDs (full catalog with per-detector file,
-severity, and suppression syntax: [docs/DETECTORS.md](docs/DETECTORS.md)).
-Of these, 31 (Tiers 1–3) are registered in the current build; verify
-against `sentinel list-detectors`, which is the source of truth:
+Summary by tier — 50 catalog IDs, all registered in the current build
+(full catalog with per-detector file, severity, and suppression syntax:
+[docs/DETECTORS.md](docs/DETECTORS.md)); verify against
+`sentinel list-detectors`, which is the source of truth:
 
 | Group | IDs | Count |
 |---|---|---:|
