@@ -1,6 +1,5 @@
 use std::path::PathBuf;
 
-use rayon::string;
 use serde::{Deserialize, Serialize};
 
 use crate::WorkspaceContext;
@@ -25,8 +24,8 @@ pub enum Confidence {
 pub struct Finding {
     pub detector_id: String,
     pub title: String,
-    pub descirption: String,
-    pub sevierty: Severity,
+    pub description: String,
+    pub severity: Severity,
     pub confidence: Confidence,
     pub file: PathBuf,
     pub line: usize,
@@ -47,16 +46,45 @@ pub trait Detector: Send + Sync {
     fn detect(&self, ctx: &WorkspaceContext) -> Vec<Finding>;
 }
 
-// Registery holding all detectors.
-pub struct DetectorRegistery {
+pub mod common;
+
+// Registry holding all detectors.
+pub struct DetectorRegistry {
     detectors: Vec<Box<dyn Detector>>,
 }
 
-impl DetectorRegistery {
+/// Backwards-compatible alias for the original (misspelled) name.
+#[deprecated(note = "use DetectorRegistry")]
+pub type DetectorRegistery = DetectorRegistry;
+
+impl Default for DetectorRegistry {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl DetectorRegistry {
     pub fn new() -> Self {
         Self {
             detectors: Vec::new(),
         }
+    }
+
+    pub fn len(&self) -> usize {
+        self.detectors.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.detectors.is_empty()
+    }
+
+    /// Run only detectors whose id is in `only` (empty = all).
+    pub fn run_filtered(&self, ctx: &WorkspaceContext, only: &[String]) -> Vec<Finding> {
+        self.detectors
+            .iter()
+            .filter(|d| only.is_empty() || only.iter().any(|o| o == d.id()))
+            .flat_map(|d| d.detect(ctx))
+            .collect()
     }
 
     pub fn register(&mut self, d: Box<dyn Detector>) {

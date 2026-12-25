@@ -30,8 +30,8 @@ impl Detector for AbiEncodePackedDetector {
                 findings.push(Finding {
                     detector_id: self.id().to_string(),
                     title: self.title().to_string(),
-                    descirption: self.description().to_string(),
-                    sevierty: *self.severity(),
+                    description: self.description().to_string(),
+                    severity: *self.severity(),
                     confidence: *self.confidence(),
                     file,
                     line,
@@ -54,14 +54,9 @@ impl Detector for AbiEncodePackedDetector {
     }
 }
 
-fn resolve_location(
-    ctx: &WorkspaceContext,
-    func: &FunctionInfo,
-) -> (std::path::PathBuf, usize) {
+fn resolve_location(ctx: &WorkspaceContext, func: &FunctionInfo) -> (std::path::PathBuf, usize) {
     let source = ctx.sources.get(func.source_idx);
-    let file = source
-        .map(|s| s.path.clone())
-        .unwrap_or_default();
+    let file = source.map(|s| s.path.clone()).unwrap_or_default();
 
     // `PtLoc::start()` panics on non-file locations, so match instead.
     let line = match &func.loc {

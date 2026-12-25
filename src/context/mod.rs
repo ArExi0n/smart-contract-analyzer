@@ -39,6 +39,7 @@ pub struct FunctionInfo {
     pub returns: Vec<ParamsInfo>,
     pub params: Vec<ParamsInfo>,
     pub body_source: String,
+    pub body_start: usize,
     pub is_constructor: bool,
     pub is_fallback: bool,
     pub is_receive: bool,
@@ -216,7 +217,8 @@ impl WorkspaceContext {
             }
         }
 
-        for func in &self.functions[contract_info.functions[0]..] {
+        let start = contract_info.functions.first().copied().unwrap_or(self.functions.len());
+        for func in &self.functions[start..] {
             if func.is_fallback {
                 contract_info.has_fallback = true;
             }
@@ -300,14 +302,13 @@ impl WorkspaceContext {
         let params = extract_params(&func.params);
         let returns = extract_params(&func.returns);
 
-        // Extract body source for pattern analysis
-        let body_source = if let Some(body) = &func.body {
+        let (body_source, body_start) = if let Some(body) = &func.body {
             match body.loc() {
-                pt::Loc::File(_, start, end) => source.get(start..end).unwrap_or("").to_string(),
-                _ => String::new(),
+                pt::Loc::File(_, start, end) => (source.get(start..end).unwrap_or("").to_string(), start),
+                _ => (String::new(), 0),
             }
         } else {
-            String::new()
+            (String::new(), 0)
         };
 
         // Analyze body for external calls, state writes, loops, state reads, and emits
@@ -335,6 +336,7 @@ impl WorkspaceContext {
             is_receive,
             is_fallback,
             body_source,
+            body_start,
             external_calls,
             state_writes,
             state_reads,
