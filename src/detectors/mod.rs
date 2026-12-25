@@ -91,7 +91,54 @@ impl DetectorRegistry {
         self.detectors.push(d);
     }
 
-    pub fn register_defaults(&mut self) {}
+    pub fn register_defaults(&mut self) {
+        // Tier 1 — High
+        self.register(Box::new(reentrancy::ReentrancyDetector));
+        self.register(Box::new(unchecked_call::UncheckedCallDetector));
+        self.register(Box::new(unchecked_transfer::UncheckedTransferDetector));
+        self.register(Box::new(tx_origin::TxOriginDetector));
+        self.register(Box::new(unsafe_selfdestruct::UnsafeSelfdestructDetector));
+        self.register(Box::new(
+            arbitrary_delegatecall::ArbitraryDelegatecallDetector,
+        ));
+        self.register(Box::new(
+            arbitrary_transferfrom::ArbitraryTransferfromDetector,
+        ));
+        self.register(Box::new(
+            uninitialized_storage::UninitializedStorageDetector,
+        ));
+        self.register(Box::new(state_shadowing::StateShadowingDetector));
+        self.register(Box::new(msg_value_loop::MsgValueLoopDetector));
+        // Tier 2 — Medium
+        self.register(Box::new(calls_in_loop::CallsInLoopDetector));
+        self.register(Box::new(
+            division_before_multiply::DivisionBeforeMultiplyDetector,
+        ));
+        self.register(Box::new(missing_zero_check::MissingZeroCheckDetector));
+        self.register(Box::new(locked_ether::LockedEtherDetector));
+        self.register(Box::new(block_randomness::BlockRandomnessDetector));
+        self.register(Box::new(strict_balance::StrictBalanceDetector));
+        self.register(Box::new(floating_pragma::FloatingPragmaDetector));
+        self.register(Box::new(unsafe_downcast::UnsafeDowncastDetector));
+        self.register(Box::new(missing_gap::MissingGapDetector));
+        self.register(Box::new(default_visibility::DefaultVisibilityDetector));
+        // Tier 3 — Low / Informational
+        self.register(Box::new(unused_return::UnusedReturnDetector));
+        self.register(Box::new(abi_encode_packed::AbiEncodePackedDetector));
+        self.register(Box::new(struct_mapping_delete::StructMappingDeleteDetector));
+        self.register(Box::new(empty_payable::EmptyPayableDetector));
+        self.register(Box::new(unicode_direction::UnicodeDirectionDetector));
+        self.register(Box::new(unary_plus::UnaryPlusDetector));
+        self.register(Box::new(assembly_return::AssemblyReturnDetector));
+        self.register(Box::new(swapped_shift::SwappedShiftDetector));
+        self.register(Box::new(
+            multiple_constructors::MultipleConstructorsDetector,
+        ));
+        self.register(Box::new(enum_cast::EnumCastDetector));
+        self.register(Box::new(
+            boolean_constant_comparison::BooleanConstantComparisonDetector,
+        ));
+    }
 
     pub fn run_all(&self, ctx: &WorkspaceContext) -> Vec<Finding> {
         self.detectors.iter().flat_map(|d| d.detect(ctx)).collect()
@@ -157,3 +204,20 @@ pub mod push0_compatibility;
 pub mod single_oracle;
 pub mod unprotected_initializer;
 pub mod uups_missing_upgrade_auth;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn default_registry_registers_all_detectors() {
+        // Keep in sync with docs/DETECTORS.md row count; +19 once oracle/proxy/DeFi lane merges.
+        let mut r = DetectorRegistry::new();
+        r.register_defaults();
+        assert_eq!(r.len(), 31);
+        let mut ids: Vec<&str> = r.list().iter().map(|(id, ..)| *id).collect();
+        ids.sort();
+        ids.dedup();
+        assert_eq!(ids.len(), r.len(), "duplicate detector ids");
+    }
+}
