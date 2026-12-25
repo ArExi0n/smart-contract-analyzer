@@ -2,6 +2,7 @@
 name = "smartcontract-analyzer"
 version = "0.1.0"
 edition = "2021"
+description = "Sentinel smart contract security analyzer"
 
 [dependencies]
 # solidity compilation & AST
@@ -62,6 +63,10 @@ tempfile = "3"
 assert_cmd = "2"
 predicates = "3"
 criterion = { version = "0.5", features = ["html_reports"] }
+
+[[bin]]
+name = "sentinel"
+path = "src/main.rs"
 
 [[bench]]
 name = "analysis_benchmark"
