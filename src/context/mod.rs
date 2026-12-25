@@ -309,7 +309,7 @@ impl WorkspaceContext {
         let (body_source, body_start) = if let Some(body) = &func.body {
             match body.loc() {
                 pt::Loc::File(_, start, end) => {
-                    (source.get(start..end).unwrap_or("").to_string(), start)
+                    (blank_comments(source.get(start..end).unwrap_or("")), start)
                 }
                 _ => (String::new(), 0),
             }
@@ -407,6 +407,64 @@ impl WorkspaceContext {
 }
 
 // Helper functions
+/// Replace comment bodies with spaces, preserving every byte offset and
+/// newline. Detectors must not see guard/sentinel tokens that exist only in
+/// prose (`// no address(0) check` would otherwise silence a
+/// `!contains("address(0)")` guard). String literals are kept verbatim:
+/// signature strings such as `"swap(uint256)"` are legitimate signals.
+pub fn blank_comments(src: &str) -> String {
+    let bytes = src.as_bytes();
+    // Per-byte mask; blanked ranges always cover whole UTF-8 characters.
+    let mut blank = vec![false; bytes.len()];
+    let mut i = 0;
+    while i < bytes.len() {
+        match bytes[i] {
+            b'/' if i + 1 < bytes.len() && bytes[i + 1] == b'/' => {
+                while i < bytes.len() && bytes[i] != b'\n' {
+                    blank[i] = true;
+                    i += 1;
+                }
+            }
+            b'/' if i + 1 < bytes.len() && bytes[i + 1] == b'*' => {
+                blank[i] = true;
+                blank[i + 1] = true;
+                i += 2;
+                while i < bytes.len() {
+                    if bytes[i] == b'*' && i + 1 < bytes.len() && bytes[i + 1] == b'/' {
+                        blank[i] = true;
+                        blank[i + 1] = true;
+                        i += 2;
+                        break;
+                    }
+                    blank[i] = true;
+                    i += 1;
+                }
+            }
+            _ => i += 1,
+        }
+    }
+    // Newlines must survive so line offsets stay exact.
+    for (k, b) in bytes.iter().enumerate() {
+        if *b == b'\n' {
+            blank[k] = false;
+        }
+    }
+    let mut out = String::with_capacity(src.len());
+    let mut idx = 0usize;
+    for ch in src.chars() {
+        let len = ch.len_utf8();
+        if blank[idx] {
+            for _ in 0..len {
+                out.push(' ');
+            }
+        } else {
+            out.push(ch);
+        }
+        idx += len;
+    }
+    out
+}
+
 fn extract_params(params: &[(pt::Loc, Option<pt::Parameter>)]) -> Vec<ParamsInfo> {
     params
         .iter()
@@ -507,4 +565,30 @@ fn find_state_writes(body: &str, _source: &str, path: &std::path::Path) -> Vec<S
 fn find_state_reads(_body: &str) -> Vec<String> {
     // This is intentionally conservative; false negatives are fine
     Vec::new()
+}
+
+#[cfg(test)]
+mod blanking_tests {
+    use super::*;
+
+    #[test]
+    fn blanks_comments_keeps_offsets_and_newlines() {
+        let src = "function f() {\n  // deadline check missing\n  g(); /* tx.origin */ h();\n}";
+        let out = blank_comments(src);
+        assert_eq!(out.len(), src.len());
+        assert_eq!(out.lines().count(), src.lines().count());
+        assert!(!out.contains("deadline"));
+        assert!(!out.contains("tx.origin"));
+        assert!(out.contains("g();"));
+        assert!(out.contains("h();"));
+    }
+
+    #[test]
+    fn keeps_string_literals() {
+        let src = "router.call(abi.encodeWithSignature(\"swap(uint256)\")); // swap";
+        let out = blank_comments(src);
+        assert!(out.contains("\"swap(uint256)\""));
+        assert!(!out.contains("// swap"));
+        assert_eq!(out.len(), src.len());
+    }
 }

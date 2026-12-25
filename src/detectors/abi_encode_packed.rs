@@ -6,7 +6,7 @@ pub struct AbiEncodePackedDetector;
 
 impl Detector for AbiEncodePackedDetector {
     fn id(&self) -> &str {
-        "ABI_ENCODE_PACKED"
+        "ENCODE-01"
     }
     fn title(&self) -> &str {
         "abi.encodePacked with Dynamics"
