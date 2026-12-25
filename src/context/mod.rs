@@ -133,7 +133,7 @@ impl WorkspaceContext {
     pub fn from_parsed_sources(sources: &[ParsedSource]) -> Self {
         let mut ctx = WorkspaceContext {
             contracts: Vec::new(),
-            sources: Vec::new(),
+            sources: sources.to_vec(),
             functions: Vec::new(),
             state_vars: Vec::new(),
         };
@@ -217,7 +217,11 @@ impl WorkspaceContext {
             }
         }
 
-        let start = contract_info.functions.first().copied().unwrap_or(self.functions.len());
+        let start = contract_info
+            .functions
+            .first()
+            .copied()
+            .unwrap_or(self.functions.len());
         for func in &self.functions[start..] {
             if func.is_fallback {
                 contract_info.has_fallback = true;
@@ -304,7 +308,9 @@ impl WorkspaceContext {
 
         let (body_source, body_start) = if let Some(body) = &func.body {
             match body.loc() {
-                pt::Loc::File(_, start, end) => (source.get(start..end).unwrap_or("").to_string(), start),
+                pt::Loc::File(_, start, end) => {
+                    (source.get(start..end).unwrap_or("").to_string(), start)
+                }
                 _ => (String::new(), 0),
             }
         } else {
