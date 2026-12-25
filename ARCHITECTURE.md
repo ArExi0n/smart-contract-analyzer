@@ -42,11 +42,11 @@ CLI/reporting path and are described in
           +-----------+------------+
                       v
    reporting: filter (severity threshold, config disable,
-   inline sentinel-disable*, baseline fingerprint) ->
+   inline sentinel-disable-next-line/-line, baseline fingerprint) ->
    terminal | json | sarif | markdown -> stdout/file
                       |
                       v
-   exit code: 0 ok | 1 fail-on | 2 runtime/parse | 3 usage/config
+   exit code: 0 ok | 1 fail-on | 2 usage/config | 3 runtime/parse
 ```
 
 ## Modules
@@ -143,10 +143,12 @@ Rules every body detector must follow:
    detector has guards.
 5. **Document it**: one row in `docs/DETECTORS.md` (ID, file, name,
    severity, what it flags, suppression) and update the recount.
-6. **Verify**: `cargo test`, `cargo clippy --all-targets -- -D
-   warnings`, `cargo fmt --check`, and diff `sentinel list-detectors`
-   against the catalog. Note any deviation from the guard rules in
-   the PR body.
+6. **Verify**: `cargo test`, `cargo clippy --all-targets
+   --all-features` (plain — CI no longer denies warnings or gates on
+   `cargo fmt` while the codebase matures, but `cargo fmt` output and
+   warning-free clippy are still expected for new code), and diff
+   `sentinel list-detectors` against the catalog. Note any deviation
+   from the guard rules in the PR body.
 
 ```rust
 //! REENT-01: external call before state updates in the same body.
@@ -159,7 +161,7 @@ pub struct ReentrancyDetector;
 impl Detector for ReentrancyDetector {
     fn id(&self) -> &str { "REENT-01" }
     fn title(&self) -> &str { "Reentrancy" }
-    fn severity(&self) -> &Severity { &Severity::Critical }
+    fn severity(&self) -> &Severity { &Severity::High }
     fn confidence(&self) -> &Confidence { &Confidence::Medium }
     fn description(&self) -> &str {
         "External call occurs before state variables are updated."

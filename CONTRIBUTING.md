@@ -26,10 +26,15 @@ Sentinel itself; parser fixtures are `.sol` files parsed by
 ## Verification (must pass before requesting review)
 
 ```sh
-cargo fmt --all --check
-cargo clippy --all-targets --all-features -- -D warnings
+cargo clippy --all-targets --all-features
 cargo test
 ```
+
+CI runs exactly these (plus a build). `cargo fmt --all` is expected for
+touched files, and new code should add no clippy warnings, but CI does
+not gate on formatting or warning-free clippy while the codebase
+matures — run `cargo fmt --all` and plain `cargo clippy` locally to
+keep the diff clean.
 
 ## Adding or changing a detector
 
@@ -67,7 +72,8 @@ to match the code and file the gap as a follow-up issue.
 
 ## Style
 
-- `cargo fmt` formatting; no warnings under clippy `-D warnings`.
+- `cargo fmt` formatting; new code should be clippy-warning-free
+  (CI runs `cargo clippy` without `-D warnings` for now).
 - Small, focused detector files (one detector per file under
   `src/detectors/`); shared helpers go in `src/detectors/common.rs`.
 - Detector comments explain *why* a pattern is safe/unsafe and which

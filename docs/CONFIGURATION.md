@@ -47,7 +47,7 @@ fail_on = "high"          # severity threshold to fail CI
 
 Missing sections/keys fall back to the defaults shown. Unknown keys
 are ignored. An explicitly named `--config` file that is missing or
-fails to parse is a usage/config error (exit 3) — see
+fails to parse is a usage/config error (exit 2) — see
 [USAGE.md](USAGE.md#exit-codes).
 
 ## Sections
@@ -79,17 +79,17 @@ carried into discovery for import resolution context.
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `timeout` | integer (seconds) | `300` | Wall-clock budget for a scan; expiry is exit 2. CLI: `--timeout`. |
+| `timeout` | integer (seconds) | `300` | Wall-clock budget for a scan; expiry is a runtime error (exit 3). No CLI flag overrides it. |
 | `mode` | string | `"fast"` | Analysis mode label (`"fast"` today; reserved for future deeper passes). |
-| `threads` | integer | `0` (auto) | Worker threads; `0` means auto-detect. CLI: `--threads`. |
+| `threads` | integer | `0` (auto) | Worker threads; `0` means auto-detect. No CLI flag overrides it. |
 
 ### `[detectors]`
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `disable` | array of detector IDs | `[]` | Detectors never run (e.g. `disable = ["PRAGMA-01"]`). CLI equivalent: `--exclude`. |
+| `disable` | array of detector IDs | `[]` | Detectors never run (e.g. `disable = ["PRAGMA-01"]`). CLI equivalent: `--exclude-detector`. |
 | `severity_threshold` | string | `"low"` | Minimum reported severity: `informational\|low\|medium\|high\|critical`. CLI: `--severity`. |
-| `enable_all` | bool | `true` | When `false`, only detectors named via `--only` (or an explicit enable list in future versions) run. |
+| `enable_all` | bool | `true` | When `false`, only detectors named via `--detector` (or an explicit enable list in future versions) run. |
 
 ### `[reporting]`
 
@@ -105,7 +105,7 @@ carried into discovery for import resolution context.
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `path` | string | `".sentinel-baseline.json"` | Baseline file loaded by default and written by `--update-baseline`. CLI: `--baseline`. |
+| `path` | string | `".sentinel-baseline.json"` | Baseline file loaded by default and written by `--write-baseline` (`--update-baseline` alias). CLI: `--baseline`. |
 
 ### `[ci]`
 
@@ -117,5 +117,6 @@ carried into discovery for import resolution context.
 ## Precedence
 
 CLI flag > `sentinel.toml`/`arex.toml` value > built-in default.
-Inline `sentinel-disable*` comments and the baseline are applied
-after config-based disabling and severity thresholding.
+Inline `sentinel-disable-next-line`/`sentinel-disable-line` comments
+and the baseline are applied after config-based disabling and severity
+thresholding.

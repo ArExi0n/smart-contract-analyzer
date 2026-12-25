@@ -65,7 +65,7 @@ against a labelled corpus and publish your methodology.
 ## Solidity version caveats
 
 - Parsing follows `solang-parser` (0.3.x): very recent or very old
-  Solidity syntax may fail to parse (exit 2) or parse with degraded
+  Solidity syntax may fail to parse (exit 3) or parse with degraded
   locations. Pinning `solc_version` in config mainly affects
   version-sensitive pattern detectors; it does not make the parser a
   specific solc version.

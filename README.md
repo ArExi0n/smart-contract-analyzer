@@ -14,9 +14,10 @@ Foundry's fuzzer or [Echidna](https://github.com/crytic/echidna)),
 bytecode analysis, type resolution, or CFG/IR-based dataflow. No
 precision/recall figures are claimed; expect heuristic false
 positives and negatives. The registered detector count is whatever
-`sentinel list-detectors` prints for your build (50 registered
-detectors at the time of writing) — that command, not this README,
-is the source of truth. Full caveats:
+`sentinel list-detectors` prints for your build (the current build
+registers the 31 implemented Tier 1–3 detectors; the catalog in
+[docs/DETECTORS.md](docs/DETECTORS.md) documents 50 planned IDs) —
+that command, not this README, is the source of truth. Full caveats:
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
 
 Inspiration: this project was inspired by
@@ -67,7 +68,7 @@ sentinel scan ./contracts --severity high
 sentinel scan ./contracts --fail-on high
 
 # Baseline: record current findings, then report only new ones
-sentinel scan ./contracts --update-baseline --baseline .sentinel-baseline.json
+sentinel scan ./contracts --write-baseline --baseline .sentinel-baseline.json
 sentinel scan ./contracts --baseline .sentinel-baseline.json --fail-on high
 
 # What detectors does this build have?
@@ -76,7 +77,7 @@ sentinel list-detectors --format json
 ```
 
 Exit codes: `0` = pass / no gated findings, `1` = `--fail-on`
-triggered, `2` = runtime/parse error, `3` = usage/config error.
+triggered, `2` = usage/config error, `3` = runtime error.
 Details: [docs/USAGE.md](docs/USAGE.md).
 
 ### Inline suppressions
@@ -85,25 +86,21 @@ Details: [docs/USAGE.md](docs/USAGE.md).
 // sentinel-disable-next-line REENT-01
 externalCall();
 
-// sentinel-disable UNCHECKED-01
-target.call{value: amount}("");
-
-// sentinel-disable-file PRAGMA-01   // whole file (use sparingly)
+target.call{value: amount}("");   // sentinel-disable-line UNCHECKED-01
 ```
 
-`sentinel-disable-next-line [ID]` suppresses the next line,
-`sentinel-disable [ID]` the current line/statement, and
-`sentinel-disable-file [ID]` the whole file. Omitting the ID
-suppresses all detectors in that scope. Baseline fingerprints
-exclude line numbers, so moving code within a function does not
-resurrect a baselined finding. See
+`// sentinel-disable-next-line <ID>` suppresses the next line and
+`// sentinel-disable-line <ID>` the line the comment sits on, for that
+detector ID only — the ID is required. Baseline fingerprints exclude
+line numbers, so moving code within a function does not resurrect a
+baselined finding. See
 [docs/USAGE.md](docs/USAGE.md#inline-suppressions).
 
 ## Commands
 
 | Command | Purpose |
 |---|---|
-| `sentinel scan [PATH]...` | Analyze Solidity sources; see flags below. |
+| `sentinel scan [PATH]` | Analyze Solidity sources under `PATH` (default `.`); see flags below. |
 | `sentinel list-detectors` | Print registered detectors (ID, title, severity, confidence) — source of truth for the count. |
 | `sentinel print inheritance [PATH]` | Mermaid inheritance graph. |
 | `sentinel print functions [PATH]` | Function summary table (visibility, mutability, modifiers). |
@@ -112,9 +109,10 @@ resurrect a baselined finding. See
 
 Key `scan` flags: `--format terminal|json|sarif|markdown`,
 `--output <FILE>`, `--severity <level>`, `--fail-on <level>`,
-`--only <ID,...>`, `--exclude <ID,...>`, `--config <FILE>`,
-`--baseline <FILE>`, `--update-baseline`. Every flag is documented
-in [docs/USAGE.md](docs/USAGE.md).
+`--config <FILE>`, `--detector <ID,...>`, `--exclude-detector
+<ID,...>`, `--baseline <FILE>`, `--write-baseline` (alias
+`--update-baseline`), `--exclude <PATH,...>`, `-q`, `--color`. Every
+flag is documented in [docs/USAGE.md](docs/USAGE.md).
 
 ## Configuration
 
@@ -165,10 +163,10 @@ CLI flags override config values.
 
 ## Detectors
 
-Summary by tier (full catalog with per-detector file, severity, and
-suppression syntax: [docs/DETECTORS.md](docs/DETECTORS.md); count
-below is the registered count at time of writing — verify with
-`sentinel list-detectors`):
+Summary by tier — 50 catalog IDs (full catalog with per-detector file,
+severity, and suppression syntax: [docs/DETECTORS.md](docs/DETECTORS.md)).
+Of these, 31 (Tiers 1–3) are registered in the current build; verify
+against `sentinel list-detectors`, which is the source of truth:
 
 | Group | IDs | Count |
 |---|---|---:|
@@ -211,7 +209,7 @@ below is the registered count at time of writing — verify with
                     suppressions, baseline (fingerprint =
                     id+contract+function+snippet, no line)
                     -> terminal | json | sarif | markdown
-                    -> exit 0 pass | 1 fail-on | 2 runtime | 3 usage
+                    -> exit 0 pass | 1 fail-on | 2 usage | 3 runtime
 ```
 
 Details: [ARCHITECTURE.md](ARCHITECTURE.md).

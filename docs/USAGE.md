@@ -10,7 +10,7 @@ resolve types — see [../KNOWN_LIMITATIONS.md](../KNOWN_LIMITATIONS.md).
 
 | Command | Purpose |
 |---|---|
-| `sentinel scan [PATH]...` | Analyze Solidity sources (default command when a path is given without a subcommand is also `scan` in target builds; prefer the explicit subcommand in scripts). |
+| `sentinel scan [PATH]` | Analyze Solidity sources under `PATH` (default `.`). Prefer the explicit subcommand in scripts. |
 | `sentinel list-detectors` | Print every registered detector: ID, title, severity, confidence. This is the source of truth for the detector count. |
 | `sentinel print <PRINTER>` | Print structural summaries of the scanned project (see below). |
 
@@ -23,30 +23,31 @@ sentinel scan ./contracts --format sarif --output sentinel.sarif
 sentinel scan ./contracts --format markdown --output report.md
 sentinel scan ./contracts --severity high          # only high and above
 sentinel scan ./contracts --fail-on high           # exit 1 if any high+ finding
-sentinel scan ./contracts --only REENT-01,UNCHECKED-01
-sentinel scan ./contracts --exclude PRAGMA-01,VIS-01
+sentinel scan ./contracts --detector REENT-01,UNCHECKED-01
+sentinel scan ./contracts --exclude-detector PRAGMA-01,VIS-01
+sentinel scan ./contracts --exclude vendor/
 sentinel scan ./contracts --config sentinel.toml
 sentinel scan ./contracts --baseline .sentinel-baseline.json
-sentinel scan ./contracts --update-baseline
+sentinel scan ./contracts --write-baseline
 ```
 
 #### Flags
 
 | Flag | Default | Meaning |
 |---|---|---|
-| `PATH...` (positional) | `.` | Files or directories to scan. Directories are walked for `*.sol`, honouring project-type exclusions (`test/`, `script/`, `lib/`, `node_modules/`, `artifacts/`, `cache/` — per detected Foundry/Hardhat/bare layout) and `[project] exclude` from config. |
-| `--format <terminal\|json\|sarif\|markdown>` | `terminal` (or `[reporting] format`) | Output format. `sarif` emits SARIF 2.1.0 for code-scanning upload; `json` emits the machine-readable findings array; `markdown` emits a GitHub-flavoured report. |
-| `--output <FILE>` / `-o <FILE>` | stdout (or `[reporting] output` for file formats) | Write the report to `FILE` instead of stdout. |
-| `--severity <informational\|low\|medium\|high\|critical>` | `low` (or `[detectors] severity_threshold`) | Minimum severity to report. Findings below the threshold are dropped before baselining/output. |
-| `--fail-on <SEVERITY>` | `[ci] fail_on` if set, else none | Exit `1` if any (post-baseline, post-threshold) finding is at or above this severity. Intended for CI gates. |
-| `--only <ID,ID,...>` | all detectors | Run only the listed detector IDs. |
-| `--exclude <ID,ID,...>` | none | Skip the listed detector IDs (in addition to `[detectors] disable`). |
-| `--config <FILE>` | `./sentinel.toml` if present, else `./arex.toml` if present, else defaults | Config file (see [CONFIGURATION.md](CONFIGURATION.md)). A file explicitly named here that does not exist is an error (exit 3). |
-| `--baseline <FILE>` | `[baseline] path` (` .sentinel-baseline.json`) | Load a baseline; findings whose fingerprint is in it are suppressed from output and from `--fail-on`. |
-| `--update-baseline` | off | Write/update the baseline file with the current findings' fingerprints, then report only findings that are *not* in the updated baseline (normally none). Use once when adopting Sentinel on a legacy codebase. |
-| `--threads <N>` | `[analysis] threads`, else auto (`0` = auto) | Worker threads for analysis. |
-| `--timeout <SECONDS>` | `[analysis] timeout` (`300`) | Per-run wall-clock budget; exceeding it is an error (exit 2). |
-| `-h`, `--help` / `-V`, `--version` | — | Standard clap help/version output. |
+| `PATH` (positional) | `.` | File or directory to scan. Directories are walked for `*.sol`, honouring project-type exclusions (`test/`, `script/`, `lib/`, `node_modules/`, `artifacts/`, `cache/` — per detected Foundry/Hardhat/bare layout), `[project] exclude` from config, and `--exclude`. |
+| `--format <terminal\|json\|sarif\|markdown>` | `terminal` (or `[reporting] format`) | Output format. `sarif` emits SARIF 2.1.0 for code-scanning upload; `json` emits the machine-readable findings array; `markdown` emits a GitHub-flavoured report. An invalid value is a usage error (exit 2). |
+| `--output <FILE>` | stdout (or `[reporting] output` for file formats) | Write the report to `FILE` instead of stdout. A write failure is a runtime error (exit 3). |
+| `--severity <informational\|low\|medium\|high\|critical>` | `low` (or `[detectors] severity_threshold`) | Minimum severity to report. Findings below the threshold are dropped before baselining/output. An invalid value is a usage error (exit 2). |
+| `--fail-on <SEVERITY>` | `[ci] fail_on` if set, else none | Exit `1` if any (post-baseline, post-threshold) finding is at or above this severity. Intended for CI gates. An invalid value is a usage error (exit 2). |
+| `--config <FILE>` | `./sentinel.toml` if present, else `./arex.toml` if present, else defaults | Config file (see [CONFIGURATION.md](CONFIGURATION.md)). A file explicitly named here that is missing or fails to parse is a usage/config error (exit 2). |
+| `--detector <ID,ID,...>` | all detectors | Run only the listed detector IDs. An unknown ID is a usage error (exit 2). |
+| `--exclude-detector <ID,ID,...>` | none | Skip the listed detector IDs (in addition to `[detectors] disable`). An unknown ID is a usage error (exit 2). |
+| `--baseline <FILE>` | `[baseline] path` (`.sentinel-baseline.json`) | Load a baseline; findings whose fingerprint is in it are suppressed from output and from `--fail-on`. A baseline that cannot be read is a runtime error (exit 3). |
+| `--write-baseline` | off | Write/update the baseline file (`--baseline` path if given, else `[baseline] path`) with the current findings' fingerprints, then report only findings that are *not* in the updated baseline (normally none). `--update-baseline` is an accepted alias. Use once when adopting Sentinel on a legacy codebase. Conflicting baseline flag combinations are a usage error (exit 2). |
+| `--exclude <PATH-FRAGMENT,...>` | none | Additional path fragments/directories skipped during discovery, on top of the project-type defaults and `[project] exclude`. |
+| `-q` | off | Quiet: suppress progress/summary output; findings are still reported normally. |
+| `--color <auto\|always\|never>` | `auto` | Terminal colour control. |
 
 ### `list-detectors`
 
@@ -57,8 +58,9 @@ sentinel list-detectors --format json   # machine-readable registry dump
 
 Prints one row per **registered** detector. Do not hard-code a detector
 count in scripts; parse this output. (The catalog in
-[DETECTORS.md](DETECTORS.md) lists 50 registered detectors at the time
-of writing and defers to this command as the source of truth.)
+[DETECTORS.md](DETECTORS.md) documents 50 planned detector IDs, of
+which 31 are registered in the current build; this command remains the
+source of truth.)
 
 ### `print`
 
@@ -73,19 +75,19 @@ orientation before reading findings:
 | `sentinel print summary [PATH]` | Combined summary of the above. |
 
 `print` accepts the same `--config` flag as `scan`. Unknown printer
-names are a usage error (exit 3).
+names are a usage error (exit 2).
 
 ## Exit codes
 
 | Code | Meaning |
 |---:|---|
 | `0` | Success. If `--fail-on` was set, no finding at or above that severity remained after severity filtering, inline suppressions, config disables, and baseline filtering. |
-| `1` | `--fail-on` triggered: at least one remaining finding is at or above the fail-on severity. The report is still written/printed. |
-| `2` | Runtime error: I/O failure, parse failure, timeout, or an internal analysis error. No trustworthy report was produced. |
-| `3` | Usage/config error: unknown flag or printer, invalid `--format`/`--severity`/`--fail-on` value, missing explicitly-named `--config` file, or an config file that fails to parse/validate. |
+| `1` | Findings gate failed: at least one remaining finding is at or above the `--fail-on` severity. The report is still written/printed. |
+| `2` | Usage/config error: invalid flag value, unknown detector or printer ID, a config file that fails to parse/validate (including a missing explicitly-named `--config` file), or conflicting baseline flags. |
+| `3` | Runtime error: scan path missing, no `.sol` files discovered, zero files parsed successfully, baseline file unreadable, or report output write failure. No trustworthy report was produced. |
 
-Scripts should treat `1` as "findings gate failed", `2` as "could not
-analyze", and `3` as "invocation is wrong" — they need different fixes.
+Scripts should treat `1` as "findings gate failed", `2` as "invocation
+is wrong", and `3` as "could not analyze" — they need different fixes.
 
 ## Output formats
 
@@ -116,23 +118,20 @@ critical`. `--fail-on` is evaluated on what remains, so
 // sentinel-disable-next-line REENT-01
 externalCall();            // suppressed: REENT-01 on the next line only
 
-// sentinel-disable REENT-01
-externalCall();            // suppressed: REENT-01 on this line
-balance -= amount;         // (same-line / enclosing statement)
-
-// sentinel-disable-file REENT-01
-// ...rest of file: REENT-01 suppressed file-wide
+balance -= amount;         // sentinel-disable-line UNCHECKED-02
+                           // suppressed: UNCHECKED-02 on this line only
 ```
 
 | Directive | Scope |
 |---|---|
-| `sentinel-disable-next-line [ID]` | The following line. With an ID, only that detector; without, all detectors on that line. |
-| `sentinel-disable [ID]` | The line the comment is on (and, for a trailing comment, that statement). With an ID, only that detector; without, all on that line. |
-| `sentinel-disable-file [ID]` | Whole file. With an ID, only that detector file-wide; without, all detectors file-wide. Intended for generated/test fixtures — review uses carefully. |
+| `// sentinel-disable-next-line <ID>` | The following line, for that detector ID only. |
+| `// sentinel-disable-line <ID>` | The line the comment is on (and, for a trailing comment, that statement), for that detector ID only. |
 
-Unknown IDs in a suppression are ignored (with the finding still
-reported if nothing else suppresses it). Suppressions never apply to
-findings in other files.
+The detector ID is **required**: a `sentinel-disable-*` comment without
+an ID is not a recognised directive and suppresses nothing. Unknown
+IDs in a suppression are ignored (with the finding still reported if
+nothing else suppresses it). Suppressions never apply to findings in
+other files.
 
 Baseline fingerprints are computed from detector ID + contract +
 function + a normalized snippet hash and **exclude line numbers**, so
@@ -144,7 +143,7 @@ change the fingerprint and will re-report it — that is intentional.
 
 ```sh
 # 1. Record today's findings; commit the baseline file.
-sentinel scan . --update-baseline --baseline .sentinel-baseline.json
+sentinel scan . --write-baseline --baseline .sentinel-baseline.json
 
 # 2. In CI thereafter: only new findings fail the gate.
 sentinel scan . --baseline .sentinel-baseline.json --fail-on high
@@ -194,5 +193,5 @@ Notes:
   even when the `--fail-on` gate fails the scan step.
 - Commit `.sentinel-baseline.json` so findings accepted before
   adoption do not fail the gate; new findings still will.
-- Exit `2`/`3` in CI means the scan itself is broken (parse/config) —
-  treat it as a red build, not as "no findings".
+- Exit `2` (usage/config) or `3` (runtime) in CI means the scan itself
+  is broken — treat it as a red build, not as "no findings".
